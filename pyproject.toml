@@ -1,0 +1,26 @@
+[project]
+name = "delivery-helper"
+version = "1.6.0"
+description = "여러 마켓의 주문 파일을 CJ택배 발주 양식으로 자동 변환하는 Streamlit 앱"
+requires-python = ">=3.9"
+dependencies = [
+    "streamlit>=1.31.0",
+    "pandas>=2.0.0",
+    "openpyxl>=3.1.0",
+    "xlrd>=2.0.1",
+    "xlwt>=1.3.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.pyright]
+extraPaths = ["src"]
