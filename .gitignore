@@ -17,23 +17,24 @@ env/
 *.swp
 *.swo
 
-# OS
-.DS_Store
-Thumbs.db
-
-# Jupyter Notebook
+# Jupyter
 .ipynb_checkpoints
 *.ipynb
+!notebooks/*.ipynb
 
-# Excel files (예시 파일이 있다면 제외)
+# 실제 주문 데이터 (개인정보 보호) — 엑셀/CSV는 기본적으로 커밋하지 않는다
 *.xlsx
 *.xls
 *.csv
+sample_data/*
+!sample_data/README.md
+
+# 단, 마켓 업로드 양식은 앱 동작에 필요하므로 예외
+!assets/templates/*.xls
+!assets/templates/*.xlsx
 
 # Streamlit
 .streamlit/
 
-# 예시 데이터 (개인정보 보호 - README만 추적)
-sample_data/*
-!sample_data/README.txt
-!sample_data/excelUploadSample.xls
+# Test
+.pytest_cache/
