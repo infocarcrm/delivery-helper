@@ -14,6 +14,7 @@ from .config import (
     CHANNEL_NAMES,
     MARKET_CONFIG,
     REQUIRED_11ST_COLUMNS,
+    REQUIRED_DONGBAN_COLUMNS,
     REQUIRED_WADIZ_COLUMNS,
 )
 from .products import code_to_item, format_item_counts, identify_product
@@ -31,6 +32,10 @@ def detect_market_by_columns(df):
     # 와디즈 감지 (고유 컬럼)
     if REQUIRED_WADIZ_COLUMNS.issubset(cols):
         return 'wadiz'
+
+    # 동반성장몰 감지 (한글 헤더 기준)
+    if REQUIRED_DONGBAN_COLUMNS.issubset(cols):
+        return 'dongban'
 
     # 11번가 수기 주문시트 (수취인/연락처 컬럼명이 유동적)
     name_cols_11st = {'수취인', '받는분'}
@@ -59,12 +64,14 @@ def resolve_market(file_name, content):
         if detected:
             return detected, MARKET_CONFIG[detected]
 
-        # 상단에 안내 행이 있는 경우를 위한 추가 시도
-        detected = detect_market_by_columns(read_tabular_file(content, file_name, skiprows=2))
-        if detected:
-            config = dict(MARKET_CONFIG[detected])
-            config['skip'] = 2
-            return detected, config
+        # 상단에 안내 행이 있는 경우를 위한 추가 시도 (동반성장몰 1줄, 11번가 2줄)
+        for skiprows in (1, 2):
+            detected = detect_market_by_columns(
+                read_tabular_file(content, file_name, skiprows=skiprows))
+            if detected:
+                config = dict(MARKET_CONFIG[detected])
+                config['skip'] = skiprows
+                return detected, config
     except Exception:
         pass
 
@@ -223,6 +230,30 @@ def _map_own_order(df):
     })
 
 
+def _dongban_address(row):
+    """동반성장몰은 주소와 상세주소가 나뉘어 있어 한 줄로 합친다."""
+    parts = [row.get('주소'), row.get('상세주소')]
+    return ' '.join(str(p).strip() for p in parts if pd.notna(p) and str(p).strip())
+
+
+def _dongban_phone(row):
+    """휴대폰을 우선 쓰고, 비어 있으면 전화번호로 대체한다."""
+    return clean_phone(row.get('휴대폰')) or clean_phone(row.get('전화번호'))
+
+
+def _map_dongban_order(df):
+    return pd.DataFrame({
+        '고객주문번호': df['주문아이디'].astype(str),
+        '받는분성명': df['받으시는분'],
+        '받는분전화번호': df.apply(_dongban_phone, axis=1),
+        '받는분주소': df.apply(_dongban_address, axis=1),
+        '배송메세지': df.apply(lambda r: get_message(r, ['배송 메세지']), axis=1),
+        '품목': df['상품명'].apply(identify_product),
+        '수량': df['수량'],
+        '내부정렬키': df['상품명'].astype(str),
+    })
+
+
 _ORDER_MAPPERS = {
     'naver': _map_naver_order,
     'coupang': _map_coupang_order,
@@ -231,6 +262,7 @@ _ORDER_MAPPERS = {
     '11st_manual': _map_11st_order,
     'wadiz': _map_wadiz_order,
     'own': _map_own_order,
+    'dongban': _map_dongban_order,
 }
 
 
@@ -426,6 +458,23 @@ def _extract_wadiz_rows(df, channel, invoice_map, today_str):
     return rows
 
 
+def _extract_dongban_rows(df, channel, invoice_map, today_str):
+    df['final_msg'] = df.apply(lambda r: get_message(r, ['배송 메세지']), axis=1)
+
+    rows = []
+    for _, row in df.iterrows():
+        order_no = normalize_excel_id(row.get('주문아이디', ''))
+        rows.append(_management_row(
+            today_str, channel, order_no,
+            identify_product(row.get('상품명', '')),
+            row.get('상품명', ''), row.get('수량', ''),
+            row.get('주문자', ''),
+            row.get('받으시는분', ''), _dongban_phone(row),
+            _dongban_address(row), row.get('final_msg', ''), invoice_map,
+        ))
+    return rows
+
+
 _MANAGEMENT_EXTRACTORS = {
     'naver': _extract_naver_rows,
     'coupang': _extract_coupang_rows,
@@ -434,4 +483,5 @@ _MANAGEMENT_EXTRACTORS = {
     '11st_manual': _extract_11st_rows,
     'own': _extract_own_rows,
     'wadiz': _extract_wadiz_rows,
+    'dongban': _extract_dongban_rows,
 }

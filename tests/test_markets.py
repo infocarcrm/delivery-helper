@@ -73,3 +73,35 @@ def test_extract_management_rows_matches_invoice(naver_file):
     assert rows[0]['송장번호'] == '123456789012'
     assert rows[1]['송장번호'] == ''        # 매칭되는 송장이 없는 주문
     assert rows[0]['상품명_원문'].startswith('인포카')
+
+
+def test_process_data_maps_dongban_columns(dongban_file):
+    file_name, content = dongban_file
+    df = process_data(file_name, content)
+
+    row = df.iloc[0]
+    assert row['고객주문번호'] == 'B20260921173132412668'
+    assert row['받는분성명'] == '권수취'
+    assert row['받는분전화번호'] == '01055556666'
+    assert row['받는분주소'] == '경기 고양시 일산서구 1 503동 208호'   # 주소 + 상세주소
+    assert row['배송메세지'] == '경비실'
+    assert row['품목'] == 'PH'
+    assert row['마켓순서'] == 7
+
+
+def test_resolve_dongban_by_columns_without_keyword(dongban_file):
+    _, content = dongban_file
+    market_key, config = resolve_market('다운로드.xlsx', content)
+    assert market_key == 'dongban'
+    assert config['skip'] == 1
+
+
+def test_extract_management_rows_dongban(dongban_file):
+    file_name, content = dongban_file
+    rows = extract_management_rows(
+        file_name, content, {'B20260921173132412668': '123456789012'}, '2026.09.28')
+
+    assert len(rows) == 1
+    assert rows[0]['채널'] == '동반성장몰'
+    assert rows[0]['주문인'] == '권주문'
+    assert rows[0]['송장번호'] == '123456789012'

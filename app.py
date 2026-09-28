@@ -90,6 +90,7 @@ USAGE_GUIDE = """
 ### 📌 지원 마켓
 - 네이버 스마트스토어 / 쿠팡(DeliveryList) / 와디즈(발송 처리용 주문)
 - 자사몰(orders) / ESM(지마켓·옥션 - 신규주문) / 11번가(allList)
+- 동반성장몰(orderProduct)
 
 ### 📦 지원 상품
 - 기존 제품과 `_Re` 리퍼 제품을 각각 별도 품목으로 처리
@@ -97,7 +98,7 @@ USAGE_GUIDE = """
 ### 💡 참고사항
 - 파일명 시간 형식: MMDD_HH (예: 0206_15 = 2월 6일 오후 3시)
 - 동일한 배송지로 여러 상품 주문 시 자동 통합
-- 정렬 순서: 네이버→쿠팡→자사몰→ESM→11번가→와디즈 / IH_Re→OH→OH_Re→PH→PH_Re→SH→SH_Re→기타
+- 정렬 순서: 네이버→쿠팡→자사몰→ESM→11번가→와디즈→동반성장몰 / IH_Re→OH→OH_Re→PH→PH_Re→SH→SH_Re→기타
 """
 
 SESSION_DEFAULTS = {

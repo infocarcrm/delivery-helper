@@ -50,6 +50,23 @@ def coupang_file():
 
 
 @pytest.fixture
+def dongban_file():
+    """동반성장몰 주문 파일 (1행 영문 헤더 + 2행 한글 헤더)."""
+    rows = [
+        {
+            '주문아이디': 'B20260921173132412668', '주문자': '권주문', '상품명': '인포카 4세대 자동차 스캐너 IO180-PH',
+            '수량': 1, '받으시는분': '권수취', '주소': '경기 고양시 일산서구 1', '상세주소': '503동 208호',
+            '전화번호': None, '휴대폰': '010-5555-6666', '배송 메세지': '경비실',
+        },
+    ]
+    english = ['orderId', 'buyerName', 'productName', 'quantity', 'receiver',
+               'address', 'detailedAddress', 'phone', 'cellPhone', 'deliveryMessage']
+    df = pd.DataFrame(rows)
+    raw = pd.DataFrame([list(df.columns)] + df.values.tolist(), columns=english)
+    return 'orderProduct_20260928152436.xlsx', excel_bytes(raw)
+
+
+@pytest.fixture
 def cj_file():
     """CJ택배 배송 실적 출력 파일 (고객주문번호 <-> 운송장번호)."""
     df = pd.DataFrame([
