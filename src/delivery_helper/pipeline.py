@@ -67,6 +67,7 @@ class ManagementResult:
     raw_rows: list
     total_count: int
     matched_count: int
+    merged_filled_count: int = 0
     coupang_delivery: bytes = None
     naver_delivery: dict = None
     errors: list = field(default_factory=list)
@@ -166,6 +167,47 @@ def build_invoice_map(cj_frames):
     return invoice_map
 
 
+def fill_invoices_for_merged_orders(files, invoice_map):
+    """한 택배로 합쳐진 주문 전부에 같은 운송장번호를 넣는다.
+
+    발주 파일은 같은 배송지(성명+전화+주소)의 주문을 한 줄로 합치고 첫 주문번호만
+    CJ에 보낸다. 그래서 CJ 송장 파일에는 첫 주문번호만 있고, 나머지 주문은 송장번호를
+    찾지 못한다. 마켓 주문 파일로 같은 묶음을 다시 만들어, 묶음 안에서 송장번호를
+    찾은 주문이 있으면 나머지 주문에도 같은 번호를 채운다.
+
+    묶음 안에서 서로 다른 송장번호가 나오면 판단하지 않고 그대로 둔다.
+
+    Returns:
+        (새 invoice_map, 채운 주문 수)
+    """
+    frames = []
+    for file_name, content in files:
+        try:
+            df = process_data(file_name, content)
+        except Exception:
+            continue
+        if not df.empty:
+            frames.append(df)
+    if not frames:
+        return dict(invoice_map), 0
+
+    filled = dict(invoice_map)
+    added = 0
+    full_df = pd.concat(frames, ignore_index=True)
+    groups = full_df.groupby(['받는분성명', '받는분전화번호', '받는분주소'], sort=False)
+    for _, group in groups:
+        order_nos = [normalize_excel_id(no) for no in group['고객주문번호']]
+        found = {filled[no] for no in order_nos if no in filled}
+        if len(found) != 1:
+            continue
+        invoice = found.pop()
+        for no in order_nos:
+            if no and no not in filled:
+                filled[no] = invoice
+                added += 1
+    return filled, added
+
+
 def build_management_sheet(cj_files, files, naver_template=None, now=None):
     """CJ 송장 파일과 마켓 주문 파일을 매칭해 주문관리시트와 발송 파일을 만든다.
 
@@ -179,6 +221,7 @@ def build_management_sheet(cj_files, files, naver_template=None, now=None):
     """
     now = now or now_kst()
     invoice_map = build_invoice_map(read_cj_frames(cj_files))
+    invoice_map, filled_count = fill_invoices_for_merged_orders(files, invoice_map)
     today_str = now.strftime('%Y.%m.%d')
 
     errors = []
@@ -207,6 +250,7 @@ def build_management_sheet(cj_files, files, naver_template=None, now=None):
         raw_rows=all_rows,
         total_count=len(consolidated),
         matched_count=int((consolidated['송장번호'] != '').sum()),
+        merged_filled_count=filled_count,
         coupang_delivery=_build_coupang_delivery(files, invoice_map, errors),
         naver_delivery=_build_naver_delivery(files, invoice_map, naver_template),
         errors=errors,

@@ -320,6 +320,11 @@ def render_management_downloads(result):
             )
 
     st.info(f"총 {result.total_count}건 | 송장번호 매칭 {result.matched_count}건")
+    if result.merged_filled_count:
+        st.caption(
+            f"한 택배로 합쳐진 주문 {result.merged_filled_count}건에 "
+            "같은 송장번호를 채웠습니다. 발송 처리 전에 확인해 주세요."
+        )
 
     with st.expander("📊 데이터 미리보기", expanded=True):
         st.dataframe(result.preview, use_container_width=True)

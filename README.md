@@ -5,7 +5,7 @@
 
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.31+-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
 [![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white)](https://www.python.org)
-[![Tests](https://img.shields.io/badge/tests-42%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-44%20passed-brightgreen)](tests/)
 
 **🚀 배포된 서비스: https://delivery-doumi.streamlit.app/** (로그인 없이 바로 사용 가능)
 
