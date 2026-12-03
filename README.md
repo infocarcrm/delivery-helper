@@ -5,9 +5,14 @@
 
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.31+-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
 [![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white)](https://www.python.org)
-[![Tests](https://img.shields.io/badge/tests-42%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-44%20passed-brightgreen)](tests/)
 
 **🚀 배포된 서비스: https://delivery-doumi.streamlit.app/** (로그인 없이 바로 사용 가능)
+
+> **운영 저장소 안내**
+> 회사 운영과 수정은 [`infocarcrm/delivery-helper`](https://github.com/infocarcrm/delivery-helper)에서 합니다.
+> 이 저장소는 원본 [`DandiHaza/delivery-helper`](https://github.com/DandiHaza/delivery-helper)의 포크입니다.
+> 검토 요청(PR)을 만들 때는 받는 곳(base repository)이 `infocarcrm/delivery-helper`인지 꼭 확인하세요. 포크는 기본값이 원본으로 잡혀 있습니다.
 
 ---
 

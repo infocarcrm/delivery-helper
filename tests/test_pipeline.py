@@ -69,7 +69,10 @@ def test_build_management_sheet_matches_invoices(naver_file, coupang_file, cj_fi
 
     assert result is not None
     assert result.total_count == 3          # 네이버 주문 2건 + 쿠팡 1건
-    assert result.matched_count == 2        # CJ 파일에 있는 2건만 송장 매칭
+    # CJ 파일에는 2건만 있지만, 네이버 두 번째 주문은 첫 주문과 한 택배로 합쳐졌으므로
+    # 같은 송장번호가 채워져 3건 모두 매칭된다
+    assert result.matched_count == 3
+    assert result.merged_filled_count == 1
 
     df = read_excel(result.management_file)
     assert list(df.columns) == [
@@ -96,3 +99,29 @@ def test_build_management_sheet_creates_delivery_files(naver_file, coupang_file,
 
 def test_build_management_sheet_returns_none_without_orders(cj_file):
     assert build_management_sheet([cj_file], [('메모.txt', b'not-an-excel')]) is None
+
+
+def test_merged_orders_share_invoice(naver_file, coupang_file, cj_file):
+    """한 택배로 합쳐진 주문은 주문관리 파일과 네이버 발송 파일에 같은 송장번호가 들어가야 한다."""
+    result = build_management_sheet([cj_file], [naver_file, coupang_file])
+
+    df = read_excel(result.management_file)
+    df['주문번호'] = df['주문번호'].astype(str)
+    df['송장번호'] = df['송장번호'].astype(str)
+    naver = df[df['채널'] == '네이버'].set_index('주문번호')['송장번호']
+    assert naver['2026060812345678'] == '123456789012'
+    assert naver['2026060812345679'] == '123456789012'
+
+    naver_df = read_excel(result.naver_delivery['data'])
+    assert set(naver_df['송장번호'].astype(str)) == {'123456789012'}
+    assert len(naver_df) == 2
+
+
+def test_fill_invoices_skips_conflicting_group(naver_file):
+    """묶음 안에서 송장번호가 서로 다르면 손대지 않는다."""
+    from delivery_helper.pipeline import fill_invoices_for_merged_orders
+
+    conflicting = {'2026060812345678': '111', '2026060812345679': '222'}
+    filled, added = fill_invoices_for_merged_orders([naver_file], conflicting)
+    assert filled == conflicting
+    assert added == 0
